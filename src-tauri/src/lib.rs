@@ -25,18 +25,8 @@ pub fn run() {
             use tauri::Manager;
 
             // --- Database initialization (once at startup) ---
-            // Allow overriding the data directory via env var (used for sandboxed dev runs)
-            let app_data_dir = if let Ok(custom_dir) = std::env::var("TELEPATHY_DATA_DIR") {
-                std::path::PathBuf::from(custom_dir)
-            } else {
-                app.path()
-                    .app_data_dir()
-                    .expect("Failed to get app data dir")
-            };
-            if !app_data_dir.exists() {
-                std::fs::create_dir_all(&app_data_dir)
-                    .expect("Failed to create app data dir");
-            }
+            // Honors TELEPATHY_DATA_DIR so sandboxed dev runs stay inside the project.
+            let app_data_dir = crate::db::data_dir(app.handle())?;
             let db_path = app_data_dir.join("telepathy.db");
 
             // Create database connection

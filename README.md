@@ -124,11 +124,23 @@ telepathy/
 
 ### 数据目录
 
-应用数据默认存储在系统的 app data 目录。可通过环境变量覆盖：
+应用数据（数据库、文档库、模型下载、临时文件）默认存储在系统的 app data 目录。可通过环境变量覆盖，让所有数据落在同一个自定义目录：
 
 ```bash
 TELEPATHY_DATA_DIR=/path/to/data pnpm tauri dev
 ```
+
+### 运行本地构建的调试包
+
+`pnpm tauri dev` 需要一直挂着一个 Vite 进程。如果只想运行已经编译好的二进制：
+
+```bash
+cd src-tauri
+cargo build            # 或 pnpm tauri build --debug
+./run_app.sh           # 自动设置 TELEPATHY_DATA_DIR=../.data 和 DYLD_LIBRARY_PATH
+```
+
+`run_app.sh` 会把数据目录固定到仓库根目录的 `.data/`（已被 git 忽略），想换位置可直接覆盖 `TELEPATHY_DATA_DIR`。
 
 ### 调试
 

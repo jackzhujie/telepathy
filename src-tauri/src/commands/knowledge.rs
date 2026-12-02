@@ -1,7 +1,7 @@
 use crate::db::{documents, vectors};
 use crate::errors::AppError;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct IndexedDocument {
@@ -320,15 +320,5 @@ pub async fn get_document_chunks_detail_paginated(
 }
 
 fn get_db_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-
-    if !app_data_dir.exists() {
-        std::fs::create_dir_all(&app_data_dir)
-            .map_err(|e| AppError::Internal(format!("Failed to create app data dir: {}", e)))?;
-    }
-
-    Ok(app_data_dir.join("telepathy.db"))
+    crate::db::db_path(app_handle)
 }

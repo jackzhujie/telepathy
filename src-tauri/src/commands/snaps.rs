@@ -2,19 +2,11 @@ use crate::db::snaps::{self, Snap};
 use crate::errors::AppError;
 use crate::models::PaginatedResult;
 use chrono::Local;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use uuid::Uuid;
 
 fn get_db_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-    if !app_data_dir.exists() {
-        std::fs::create_dir_all(&app_data_dir)
-            .map_err(|e| AppError::Internal(format!("Failed to create app data dir: {}", e)))?;
-    }
-    Ok(app_data_dir.join("telepathy.db"))
+    crate::db::db_path(app_handle)
 }
 
 #[tauri::command]
@@ -78,7 +70,7 @@ pub async fn create_snap(
                 .unwrap_or_default()
                 .unwrap_or_else(|| "bge-m3:latest".to_string());
 
-            let app_data_dir = app.path().app_data_dir().unwrap_or_default();
+            let app_data_dir = crate::db::data_dir(&app).unwrap_or_default();
             let embedding_model_path = app_data_dir.join("downloads").join(&embedding_model);
             let embedder =
                 crate::services::embedder::Embedder::new(&embedding_model_path.to_string_lossy());
@@ -128,7 +120,7 @@ pub async fn update_snap(
                 .unwrap_or_default()
                 .unwrap_or_else(|| "bge-large-zh".to_string());
 
-            let app_data_dir = app.path().app_data_dir().unwrap_or_default();
+            let app_data_dir = crate::db::data_dir(&app).unwrap_or_default();
             let embedding_model_path = app_data_dir.join("downloads").join(&embedding_model);
             let embedder =
                 crate::services::embedder::Embedder::new(&embedding_model_path.to_string_lossy());

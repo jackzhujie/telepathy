@@ -79,10 +79,7 @@ pub async fn index_document(
     }
 
     // Initialize embedder
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
+    let app_data_dir = crate::db::data_dir(&app_handle)?;
     let embedding_model_path = app_data_dir.join("downloads").join(&embedding_model);
 
     if !embedding_model_path.exists() {
@@ -164,15 +161,5 @@ pub async fn get_document_chunks(
 }
 
 fn get_db_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-
-    if !app_data_dir.exists() {
-        std::fs::create_dir_all(&app_data_dir)
-            .map_err(|e| AppError::Internal(format!("Failed to create app data dir: {}", e)))?;
-    }
-
-    Ok(app_data_dir.join("telepathy.db"))
+    crate::db::db_path(app_handle)
 }

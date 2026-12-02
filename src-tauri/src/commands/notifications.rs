@@ -1,7 +1,7 @@
 use crate::db::notifications::{self, AppNotification};
 use crate::errors::AppError;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tauri_plugin_notification::NotificationExt;
 
 #[derive(Debug, Serialize, Clone)]
@@ -18,15 +18,7 @@ pub struct NotificationPayload {
 }
 
 fn get_db_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-    if !app_data_dir.exists() {
-        std::fs::create_dir_all(&app_data_dir)
-            .map_err(|e| AppError::Internal(format!("Failed to create app data dir: {}", e)))?;
-    }
-    Ok(app_data_dir.join("telepathy.db"))
+    crate::db::db_path(app_handle)
 }
 
 pub fn emit_notification(app: &AppHandle, notification: AppNotification) {

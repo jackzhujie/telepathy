@@ -1,15 +1,10 @@
 use crate::db::memories;
 use crate::errors::AppError;
 use tauri::AppHandle;
-use tauri::Manager;
 
 #[tauri::command]
 pub async fn get_memories(app_handle: AppHandle) -> Result<Vec<memories::Memory>, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-    let db_path = app_data_dir.join("telepathy.db");
+    let db_path = crate::db::db_path(&app_handle)?;
 
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| AppError::Internal(format!("Failed to open database: {}", e)))?;
@@ -19,11 +14,7 @@ pub async fn get_memories(app_handle: AppHandle) -> Result<Vec<memories::Memory>
 
 #[tauri::command]
 pub async fn delete_memory(id: String, app_handle: AppHandle) -> Result<(), AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-    let db_path = app_data_dir.join("telepathy.db");
+    let db_path = crate::db::db_path(&app_handle)?;
 
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| AppError::Internal(format!("Failed to open database: {}", e)))?;
@@ -36,11 +27,7 @@ pub async fn manual_memory_extraction(
     conversation_id: String,
     app_handle: AppHandle,
 ) -> Result<(), AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-    let db_path = app_data_dir.join("telepathy.db");
+    let db_path = crate::db::db_path(&app_handle)?;
 
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| AppError::Internal(format!("Failed to open database: {}", e)))?;

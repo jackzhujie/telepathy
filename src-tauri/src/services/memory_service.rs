@@ -84,7 +84,7 @@ pub async fn extract_and_save_memory(
     println!("[MemoryService] Extracted memory: {}", extracted_text);
 
     // Embed the memory
-    let app_data_dir = app_handle.path().app_data_dir().unwrap();
+    let app_data_dir = crate::db::data_dir(app_handle)?;
     let embedding_model_path = app_data_dir.join("downloads").join(embedding_model);
     
     if !embedding_model_path.exists() {

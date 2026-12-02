@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 use crate::errors::AppError;
 use std::path::Path;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 /// Check if the advanced parser sidecar is installed
 pub fn is_sidecar_installed(app_handle: &AppHandle) -> bool {
@@ -12,12 +12,7 @@ pub fn is_sidecar_installed(app_handle: &AppHandle) -> bool {
 
 /// Get the expected path to the sidecar executable
 pub fn get_sidecar_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-
-    Ok(app_data_dir.join("sidecar").join("parser-advanced"))
+    Ok(crate::db::data_dir(app_handle)?.join("sidecar").join("parser-advanced"))
 }
 
 /// Check if a file type requires the sidecar

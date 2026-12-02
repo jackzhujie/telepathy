@@ -2,16 +2,11 @@
 use crate::errors::AppError;
 use std::fs;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use uuid::Uuid;
 
 pub fn get_library_dir(app_handle: &AppHandle) -> Result<PathBuf, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-
-    let library_dir = app_data_dir.join("library");
+    let library_dir = crate::db::data_dir(app_handle)?.join("library");
     if !library_dir.exists() {
         fs::create_dir_all(&library_dir)
             .map_err(|e| AppError::Internal(format!("Failed to create library dir: {}", e)))?;

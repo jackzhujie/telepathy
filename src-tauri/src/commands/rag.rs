@@ -91,10 +91,7 @@ pub async fn rag_query(
     let similarity_threshold = settings::get_similarity_threshold(&conn, Some(&settings_cache))?;
 
     // 2. 获取 App Data 目录并前置检验模型文件存在性
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
+    let app_data_dir = crate::db::data_dir(&app_handle)?;
 
     // 2.1 校验 Embedding 模型
     let embedding_model_path = app_data_dir.join("downloads").join(&embedding_model);
@@ -367,7 +364,7 @@ pub async fn rag_query(
 
             let v_model_name = vision_model_clone.unwrap();
             let mmproj_name = vision_mmproj_clone.unwrap();
-            let app_data = app_handle_clone.path().app_data_dir().unwrap();
+            let app_data = crate::db::data_dir(&app_handle_clone).unwrap_or_default();
             let v_model_path = app_data.join("downloads").join(&v_model_name);
             let mmproj_path = app_data.join("downloads").join(&mmproj_name);
 

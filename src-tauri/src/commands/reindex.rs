@@ -75,18 +75,7 @@ pub async fn reindex_all_documents(app_handle: AppHandle) -> Result<ReindexResul
         }
     }
 
-    let db_path = {
-        let app_data_dir = app_handle
-            .path()
-            .app_data_dir()
-            .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-
-        if !app_data_dir.exists() {
-            std::fs::create_dir_all(&app_data_dir)
-                .map_err(|e| AppError::Internal(format!("Failed to create app data dir: {}", e)))?;
-        }
-        app_data_dir.join("telepathy.db")
-    };
+    let db_path = crate::db::db_path(&app_handle)?;
 
     let settings_conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| AppError::Internal(format!("Failed to open database: {}", e)))?;
@@ -105,10 +94,7 @@ pub async fn reindex_all_documents(app_handle: AppHandle) -> Result<ReindexResul
     let mut failed_count = 0;
     let mut errors = Vec::new();
 
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
+    let app_data_dir = crate::db::data_dir(&app_handle)?;
     let embedding_model_path = app_data_dir.join("downloads").join(&embedding_model);
 
     if !embedding_model_path.exists() {
@@ -250,11 +236,7 @@ pub async fn clear_all_data(app_handle: AppHandle) -> Result<(), AppError> {
     }
 
     // 2. Clear database tables
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-    let db_path = app_data_dir.join("telepathy.db");
+    let db_path = crate::db::db_path(&app_handle)?;
 
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| AppError::Internal(format!("Failed to open database: {}", e)))?;

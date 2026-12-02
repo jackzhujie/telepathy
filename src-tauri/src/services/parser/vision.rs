@@ -68,11 +68,7 @@ pub async fn parse_image_with_vision(path: &Path, app_handle: &AppHandle) -> Res
     let mut vision_guard = vision_arc.lock().await;
 
     // 从设置中获取 Vision 加载参数
-    let db_path = app_handle
-        .path()
-        .app_data_dir()
-        .map(|p| p.join("telepathy.db"))
-        .map_err(|e| AppError::Internal(format!("Failed to get app data path: {}", e)))?;
+    let db_path = crate::db::db_path(app_handle)?;
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| AppError::Internal(format!("Failed to open DB: {}", e)))?;
     
@@ -93,7 +89,7 @@ pub async fn parse_image_with_vision(path: &Path, app_handle: &AppHandle) -> Res
         .and_then(|v| v.parse::<i32>().ok())
         .unwrap_or(0);
 
-    let app_data_dir = app_handle.path().app_data_dir().unwrap();
+    let app_data_dir = crate::db::data_dir(app_handle)?;
     let model_path = app_data_dir.join("downloads").join(&vision_model);
     let mmproj_path = app_data_dir.join("downloads").join(&vision_mmproj);
 
@@ -147,7 +143,7 @@ pub async fn parse_image_with_vision(path: &Path, app_handle: &AppHandle) -> Res
 /// 视觉解析 PDF（借用 Sidecar 渲染 PDF 页面，再调用批量 Vision OCR）
 pub async fn parse_pdf_with_vision(path: &Path, app_handle: &AppHandle) -> Result<String, AppError> {
     let temp_id = uuid::Uuid::new_v4().to_string();
-    let app_data_dir = app_handle.path().app_data_dir().unwrap();
+    let app_data_dir = crate::db::data_dir(app_handle)?;
     let temp_dir = app_data_dir.join("temp").join(format!("pdf_render_{}", temp_id));
     
     std::fs::create_dir_all(&temp_dir)

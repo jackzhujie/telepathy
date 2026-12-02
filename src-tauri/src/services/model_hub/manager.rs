@@ -1,14 +1,11 @@
 use crate::services::model_hub::{HubCache, HubModel, ModelCategory, ModelVariant};
 use std::collections::HashMap;
-use tauri::Manager;
 
 pub struct ModelHubManager;
 
 impl ModelHubManager {
     pub fn get_cache_path(app_handle: &tauri::AppHandle) -> std::path::PathBuf {
-        app_handle
-            .path()
-            .app_data_dir()
+        crate::db::data_dir(app_handle)
             .unwrap_or_default()
             .join("model_hub_cache.json")
     }

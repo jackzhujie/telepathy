@@ -123,11 +123,7 @@ pub async fn list_registry_models(
 
 #[tauri::command]
 pub async fn list_installed_models(app_handle: AppHandle) -> Result<Vec<InstalledModel>, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(e.to_string()))?;
-    let downloads_dir = app_data_dir.join("downloads");
+    let downloads_dir = crate::db::data_dir(&app_handle)?.join("downloads");
 
     println!("[Models] Scanning for models in: {:?}", downloads_dir);
 
@@ -215,11 +211,7 @@ pub async fn install_model(
     use crate::services::model_hub::ms::ModelScopeRegistry;
     use crate::services::model_hub::registry::ModelRegistryClient;
 
-    let db_path = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?
-        .join("telepathy.db");
+    let db_path = crate::db::db_path(&app_handle)?;
 
 
     // Identify Source
@@ -298,10 +290,7 @@ pub async fn install_model(
     }
 
     let download_url = registry.get_download_url(&model_name, &actual_variant);
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
+    let app_data_dir = crate::db::data_dir(&app_handle)?;
 
     // Extract a sanitized safe name for the file system
     let safe_model_name = model_name
@@ -426,10 +415,7 @@ pub async fn delete_model(model_name: String, app_handle: AppHandle) -> Result<(
         return Err(AppError::Internal("非法文件名".into()));
     }
 
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let app_data_dir = crate::db::data_dir(&app_handle)?;
     let dest_path = app_data_dir.join("downloads").join(&model_name);
 
     if dest_path.exists() {

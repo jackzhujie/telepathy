@@ -1,24 +1,29 @@
 #!/bin/bash
-# Start temp-app with safe data directory and library path
+# Launch the locally built Telepathy debug binary.
 #
 # Why TELEPATHY_DATA_DIR:
-#   The default location (~/Library/Application Support/com.telepathy.app/)
-#   is blocked by the TRAE sandbox, which causes SQLite readonly errors.
-#   Using a project-local path avoids the sandbox restriction during development.
+#   Keeps db / library / downloads / temp inside the project instead of
+#   ~/Library/Application Support, which avoids sandbox SQLite readonly errors
+#   and keeps development data disposable.
 #
 # Why DYLD_LIBRARY_PATH:
-#   The app needs to find the local llama.cpp dylibs in target/debug.
+#   The binary needs the llama.cpp dylibs that cargo puts next to it.
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../src-tauri
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+TARGET_DIR="$SCRIPT_DIR/target/debug"
+BIN="$TARGET_DIR/telepathy"
 
-# Default to a project-local data dir; allow override via env var
 export TELEPATHY_DATA_DIR="${TELEPATHY_DATA_DIR:-$PROJECT_ROOT/.data}"
 mkdir -p "$TELEPATHY_DATA_DIR"
 
-# Remove any xattr on the existing system db to avoid SQLITE_READONLY_DBMOVED
-DB_PATH="$HOME/Library/Application Support/com.telepathy.app/telepathy.db"
-xattr -d com.apple.provenance "$DB_PATH" 2>/dev/null || true
+if [ ! -x "$BIN" ]; then
+  echo "未找到调试二进制：$BIN" >&2
+  echo "请先构建，例如：cd \"$PROJECT_ROOT\" && pnpm tauri build --debug" >&2
+  exit 1
+fi
 
-cd "$PROJECT_ROOT" || exit 1
-exec env DYLD_LIBRARY_PATH="$PROJECT_ROOT/target/debug" "$PROJECT_ROOT/target/debug/temp-app" "$@"
+cd "$PROJECT_ROOT"
+exec env DYLD_LIBRARY_PATH="$TARGET_DIR" "$BIN" "$@"

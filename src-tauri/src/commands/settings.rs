@@ -108,8 +108,7 @@ pub async fn get_current_model_max_layers(app_handle: tauri::AppHandle) -> Resul
     let chat_model = settings::get_setting_cached(&conn, &settings_cache, "chat_model")?
         .unwrap_or_else(|| "qwen2.5".to_string());
 
-    let app_data_dir = app_handle.path().app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get data dir: {}", e)))?;
+    let app_data_dir = crate::db::data_dir(&app_handle)?;
     let model_path = app_data_dir.join("downloads").join(&chat_model);
 
     if let Some(layers) = get_gguf_block_count(model_path.to_str().unwrap_or("")) {
@@ -121,13 +120,5 @@ pub async fn get_current_model_max_layers(app_handle: tauri::AppHandle) -> Resul
 
 #[allow(dead_code)]
 fn get_db_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-    if !app_data_dir.exists() {
-        std::fs::create_dir_all(&app_data_dir)
-            .map_err(|e| AppError::Internal(format!("Failed to create app data dir: {}", e)))?;
-    }
-    Ok(app_data_dir.join("telepathy.db"))
+    crate::db::db_path(app_handle)
 }

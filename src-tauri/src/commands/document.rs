@@ -2,7 +2,7 @@ use crate::db::documents::{self, Document};
 use crate::errors::AppError;
 use crate::services::{parser, storage};
 use std::path::Path;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use uuid::Uuid;
 
 #[tauri::command]
@@ -163,15 +163,5 @@ pub async fn scan_folder(folder_path: String) -> Result<Vec<String>, AppError> {
 }
 
 fn get_db_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    let app_data_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Internal(format!("Failed to get app data dir: {}", e)))?;
-
-    if !app_data_dir.exists() {
-        std::fs::create_dir_all(&app_data_dir)
-            .map_err(|e| AppError::Internal(format!("Failed to create app data dir: {}", e)))?;
-    }
-
-    Ok(app_data_dir.join("telepathy.db"))
+    crate::db::db_path(app_handle)
 }
