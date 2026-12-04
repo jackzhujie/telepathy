@@ -24,7 +24,6 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.7.0",
     "@tauri-apps/plugin-opener": "^2",
-    "@tauri-apps/plugin-process": "^2.3.1",
     "@types/markdown-it": "^14.1.2",
     "@vueuse/core": "^14.2.1",
     "@vueuse/motion": "^3.0.3",

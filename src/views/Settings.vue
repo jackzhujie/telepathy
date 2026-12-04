@@ -3,11 +3,9 @@ defineOptions({ name: 'Settings' });
 import { computed, onMounted, ref } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
 import { getVersion } from '@tauri-apps/api/app';
-import { useUpdater } from '@/hooks/useUpdater';
 
 const store = useSettingsStore();
 const appVersion = ref('');
-const { checkForUpdates, isChecking } = useUpdater();
 
 onMounted(async () => {
   try {
@@ -184,37 +182,8 @@ const presetColors = [
               <span class="text-text-secondary font-semibold text-xs">软件版本</span>
               <span class="text-text-primary font-bold text-xs">v{{ appVersion }}</span>
             </div>
-            <div v-if="store.appUpdateInfo" class="flex items-center gap-1.5 animate-pulse">
-              <div class="w-1.5 h-1.5 bg-red-500 rounded-full"></div>
-              <span class="text-[10px] text-red-500 font-bold">发现新版本 v{{ store.appUpdateInfo.version }}</span>
-            </div>
+            <p class="text-[10px] text-text-muted">开源版不提供自动更新，升级请重新下载安装包</p>
           </div>
-          <button 
-            @click="checkForUpdates()"
-            class="px-4 py-1.5 bg-surface-bg hover:bg-border-main text-text-primary text-xs font-bold rounded-lg transition-all border border-border-main flex items-center gap-2"
-            :disabled="isChecking"
-          >
-            <div v-if="isChecking" class="animate-spin rounded-full h-3 w-3 border-2 border-brand border-t-transparent"></div>
-            {{ isChecking ? '正在检查...' : '检查更新' }}
-          </button>
-        </div>
-        
-        <!-- 自动更新开关 -->
-        <div class="flex justify-between items-center pt-2 border-t border-border-main/30">
-          <div>
-            <h4 class="text-xs font-bold text-text-primary">自动下载更新</h4>
-            <p class="text-[10px] text-text-muted mt-1">发现新版本时自动在后台下载，准备就绪后将在下次启动时自动应用</p>
-          </div>
-          <button 
-            @click="store.autoUpdate = !store.autoUpdate"
-            class="w-10 h-5 rounded-full p-0.5 transition-colors flex items-center shadow-inner relative cursor-pointer"
-            :class="store.autoUpdate ? 'bg-brand' : 'bg-surface-bg border border-border-main'"
-          >
-            <div 
-              class="w-4 h-4 bg-white rounded-full shadow-md transition-all duration-200"
-              :class="store.autoUpdate ? 'translate-x-5' : 'translate-x-0'"
-            ></div>
-          </button>
         </div>
       </div>
     </div>

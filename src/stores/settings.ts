@@ -50,10 +50,6 @@ export const useSettingsStore = defineStore('settings', () => {
   const lastSearchQuery = ref('');
   const bestMirrorPrefix = ref('');
   const isMirrorProbing = ref(false);
-  const isAppUpdateReady = ref(false); // App update
-  const appUpdateInfo = ref<any>(null);
-  const isAppUpdateDownloading = ref(false);
-  const appUpdateProgress = ref(0);
   const currentTheme = ref<'light' | 'dark' | 'system'>((localStorage.getItem('theme') as any) || 'dark');
   const currentBrandColor = ref('#6366F1');
 
@@ -147,11 +143,6 @@ export const useSettingsStore = defineStore('settings', () => {
     } catch (e: any) {
       console.error('[SystemInfo] Error:', e);
     }
-  }
-
-  async function relaunchApp() {
-    const { relaunch } = await import('@tauri-apps/plugin-process');
-    await relaunch();
   }
 
   async function fetchRegistryModels(modelType?: string) {
@@ -296,11 +287,6 @@ export const useSettingsStore = defineStore('settings', () => {
     set: (v: number) => saveSetting('temperature', v.toFixed(1))
   });
 
-  const autoUpdate = computed({
-    get: () => settings.value.auto_update !== 'false', // 默认开启
-    set: (v: boolean) => saveSetting('auto_update', String(v))
-  });
-
   const enableOfficeParser = computed({
     get: () => settings.value.enable_office_parser === 'true',
     set: (v: boolean) => saveSetting('enable_office_parser', String(v))
@@ -412,7 +398,6 @@ export const useSettingsStore = defineStore('settings', () => {
     numThread,
     numCtx,
     temperature,
-    autoUpdate,
     enableOfficeParser,
     modelHubData,
     isSyncingHub,
@@ -422,10 +407,6 @@ export const useSettingsStore = defineStore('settings', () => {
     lastSearchQuery,
     bestMirrorPrefix,
     isMirrorProbing,
-    isAppUpdateReady,
-    appUpdateInfo,
-    isAppUpdateDownloading,
-    appUpdateProgress,
     currentTheme,
     currentBrandColor,
     setTheme,
@@ -433,7 +414,6 @@ export const useSettingsStore = defineStore('settings', () => {
     fetchSettings,
     saveSetting,
     fetchSystemInfo,
-    relaunchApp,
     wizardCompleted,
     showSetupWizard,
     downloadPrimaryPresets,

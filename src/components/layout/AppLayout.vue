@@ -10,14 +10,6 @@ import { useAppStore } from '@/stores/app';
 import Sidebar from './Sidebar.vue';
 import NotificationPanel from './NotificationPanel.vue';
 import WindowControls from './WindowControls.vue';
-import { 
-  TooltipProvider, 
-  TooltipRoot, 
-  TooltipTrigger, 
-  TooltipPortal, 
-  TooltipContent, 
-  TooltipArrow 
-} from 'reka-ui';
 
 const appWindow = getCurrentWindow();
 const router = useRouter();
@@ -279,80 +271,6 @@ onUnmounted(() => {
               class="absolute top-0.5 right-0.5 w-2 h-2 bg-brand rounded-full"
             ></span>
           </button>
-          <!-- 更新状态指示器 -->
-          <div v-if="settingsStore.appUpdateInfo" class="flex items-center">
-            <TooltipProvider :delay-duration="100">
-              <TooltipRoot>
-                <TooltipTrigger as-child>
-                  <button 
-                    v-if="settingsStore.isAppUpdateReady"
-                    @click="settingsStore.relaunchApp()"
-                    class="p-1.5 bg-brand/10 hover:bg-brand/20 text-brand rounded-md transition-all flex items-center gap-1.5 group border border-brand/20"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    <span class="text-[10px] font-bold">重启更新</span>
-                  </button>
-
-                  <div v-else-if="settingsStore.isAppUpdateDownloading" class="relative w-8 h-8 flex items-center justify-center group cursor-help">
-                    <svg class="w-6 h-6 transform -rotate-90">
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        stroke-width="2.5"
-                        fill="transparent"
-                        class="text-border-main/20"
-                      />
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        stroke-width="2.5"
-                        fill="transparent"
-                        :stroke-dasharray="2 * Math.PI * 10"
-                        :stroke-dashoffset="2 * Math.PI * 10 * (1 - settingsStore.appUpdateProgress / 100)"
-                        class="text-brand transition-all duration-300"
-                      />
-                    </svg>
-                    <div class="absolute inset-0 flex items-center justify-center">
-                      <span class="text-[8px] font-mono font-bold text-brand">{{ settingsStore.appUpdateProgress }}%</span>
-                    </div>
-                  </div>
-
-                  <div v-else class="w-2 h-2 bg-brand rounded-full animate-pulse cursor-help"></div>
-                </TooltipTrigger>
-                <TooltipPortal>
-                  <TooltipContent
-                    class="z-[150] px-3 py-2 text-[11px] bg-panel-bg/95 backdrop-blur-xl border border-border-main rounded-lg shadow-xl text-text-primary animate-in fade-in zoom-in duration-200"
-                    side="bottom"
-                    :side-offset="5"
-                  >
-                    <div class="space-y-1">
-                      <div class="font-bold flex items-center gap-2">
-                        <span class="w-1.5 h-1.5 bg-brand rounded-full"></span>
-                        发现新版本 v{{ settingsStore.appUpdateInfo.version }}
-                      </div>
-                      <div v-if="settingsStore.isAppUpdateDownloading" class="text-text-muted">
-                        正在下载... {{ settingsStore.appUpdateProgress }}%
-                      </div>
-                      <div v-else-if="settingsStore.isAppUpdateReady" class="text-success-500 font-medium">
-                        更新已准备就绪，将在下次启动时自动应用。您也可以点击左侧按钮立即重启。
-                      </div>
-                      <div v-else class="text-text-muted">
-                        等待开始下载...
-                      </div>
-                    </div>
-                    <TooltipArrow class="fill-border-main" />
-                  </TooltipContent>
-                </TooltipPortal>
-              </TooltipRoot>
-            </TooltipProvider>
-          </div>
-
           <button 
             class="p-1 hover:bg-surface-bg rounded-md transition-colors relative"
             @click="() => router.push({ name: 'Settings' })"
@@ -361,11 +279,6 @@ onUnmounted(() => {
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <!-- App 更新红点 - 只有在没有显示指示器时才显示 -->
-            <span 
-              v-if="settingsStore.appUpdateInfo && !settingsStore.isAppUpdateDownloading && !settingsStore.isAppUpdateReady" 
-              class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full border-2 border-panel-bg"
-            ></span>
           </button>
         </div>
       </header>
