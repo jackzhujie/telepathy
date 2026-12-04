@@ -65,4 +65,3 @@ pub struct PrimaryRecommendations {
     pub embedding: Option<HubRecommendation>,
     pub vision: Option<HubRecommendation>,
 }
-

@@ -113,7 +113,16 @@ pub async fn reindex_all_documents(app_handle: AppHandle) -> Result<ReindexResul
         };
         let _ = app_handle.emit("reindex-progress", &progress);
 
-        match reindex_single_document(&db_path, &doc.id, &doc.library_path, &doc.project_id, &emb, &app_handle).await {
+        match reindex_single_document(
+            &db_path,
+            &doc.id,
+            &doc.library_path,
+            &doc.project_id,
+            &emb,
+            &app_handle,
+        )
+        .await
+        {
             Ok(_) => {
                 indexed_count += 1;
             }
@@ -152,7 +161,8 @@ async fn reindex_single_document(
         .map_err(|e| AppError::Internal(format!("Failed to delete old chunks: {}", e)))?;
 
     let file_path_owned = file_path.to_string();
-    let text = parser::parse_document_async(std::path::Path::new(&file_path_owned), app_handle).await?;
+    let text =
+        parser::parse_document_async(std::path::Path::new(&file_path_owned), app_handle).await?;
 
     let config = chunker::ChunkConfig::default();
     let text_chunks = chunker::chunk_text(&text, &config);
@@ -169,7 +179,10 @@ async fn reindex_single_document(
         let embeddings = match emb.embed_batch(chunk_slice).await {
             Ok(embs) => Some(embs),
             Err(e) => {
-                println!("[Reindexing] Warning: batch embedding failed for batch {}: {}", batch_idx, e);
+                println!(
+                    "[Reindexing] Warning: batch embedding failed for batch {}: {}",
+                    batch_idx, e
+                );
                 None
             }
         };
@@ -192,8 +205,9 @@ async fn reindex_single_document(
 
             if let Some(ref embs) = embeddings {
                 if let Some(embedding) = embs.get(i) {
-                    vectors::insert_embedding(&conn, &chunk_id, embedding)
-                        .map_err(|e| AppError::Internal(format!("Failed to insert embedding: {}", e)))?;
+                    vectors::insert_embedding(&conn, &chunk_id, embedding).map_err(|e| {
+                        AppError::Internal(format!("Failed to insert embedding: {}", e))
+                    })?;
                 }
             }
         }
@@ -205,9 +219,8 @@ async fn reindex_single_document(
     }
 
     let dimension = emb.get_dimension().await?;
-    let rebuild_result = with_hnsw_manager(|manager| {
-        manager.rebuild_index(project_id.as_deref(), &conn, dimension)
-    });
+    let rebuild_result =
+        with_hnsw_manager(|manager| manager.rebuild_index(project_id.as_deref(), &conn, dimension));
     if let Err(e) = rebuild_result.and_then(|r| r) {
         println!("[HNSW] Warning: failed to rebuild index: {}", e);
     }

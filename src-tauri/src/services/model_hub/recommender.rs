@@ -46,7 +46,7 @@ impl Recommender {
         hub: &HubCache,
     ) -> crate::services::model_hub::PrimaryRecommendations {
         let ram_gb = profile.ram_total as f64 / 1_073_741_824.0;
-        
+
         let chat_id = "qwen2.5";
         let chat_tag = if ram_gb <= 9.0 {
             "1.5b"
@@ -66,7 +66,11 @@ impl Recommender {
             None
         };
 
-        crate::services::model_hub::PrimaryRecommendations { chat, embedding, vision }
+        crate::services::model_hub::PrimaryRecommendations {
+            chat,
+            embedding,
+            vision,
+        }
     }
 
     fn find_recommendation_by_id_tag(
@@ -91,9 +95,10 @@ impl Recommender {
 
         let tag_lower = tag.to_lowercase();
         let suffix = format!(":{}", tag_lower);
-        let variant = model.variants.iter().find(|v| {
-            v.tag.eq_ignore_ascii_case(tag) || v.tag.to_lowercase().ends_with(&suffix)
-        })?;
+        let variant = model
+            .variants
+            .iter()
+            .find(|v| v.tag.eq_ignore_ascii_case(tag) || v.tag.to_lowercase().ends_with(&suffix))?;
 
         let (score, reason) = Self::calculate_score(profile, model, variant);
         Some(crate::services::model_hub::HubRecommendation {
@@ -203,8 +208,7 @@ impl Recommender {
             0.0
         };
 
-        (0.28 + fit_score + quality_score + quant_score - disk_penalty)
-            .clamp(0.0, 1.0)
+        (0.28 + fit_score + quality_score + quant_score - disk_penalty).clamp(0.0, 1.0)
     }
 
     fn recommendation_reason(
@@ -350,7 +354,7 @@ mod tests {
 
     #[test]
     fn test_compute_primary_recommendations_low_end() {
-        use crate::services::model_hub::{HubModel, ModelVariant, ModelCategory};
+        use crate::services::model_hub::{HubModel, ModelCategory, ModelVariant};
         let profile = HardwareProfile {
             vram_total: 1024 * 1024 * 1024,
             vram_used: 0,
@@ -361,7 +365,7 @@ mod tests {
             os: "macos".to_string(),
         };
         let mut hub = HashMap::new();
-        
+
         // Mock qwen2.5 with display name as map key or in name field
         let qwen = HubModel {
             name: "Qwen 2.5".to_string(),
@@ -378,7 +382,7 @@ mod tests {
                     tag: "qwen2.5:7b".to_string(),
                     size: 4 * 1024 * 1024 * 1024, // 4GB
                     params: "7B".to_string(),
-                }
+                },
             ],
             updated: "".to_string(),
             capabilities: vec![],
@@ -391,27 +395,28 @@ mod tests {
             category: ModelCategory::Embedding,
             description: "BGE embedding model".to_string(),
             pulls: "500".to_string(),
-            variants: vec![
-                ModelVariant {
-                    tag: "bge-large-zh:latest".to_string(),
-                    size: 500 * 1024 * 1024,
-                    params: "326M".to_string(),
-                }
-            ],
+            variants: vec![ModelVariant {
+                tag: "bge-large-zh:latest".to_string(),
+                size: 500 * 1024 * 1024,
+                params: "326M".to_string(),
+            }],
             updated: "".to_string(),
             capabilities: vec![],
         };
         hub.insert("BGE Large (中文)".to_string(), bge);
 
         let recs = Recommender::compute_primary_recommendations(&profile, &hub);
-        
+
         // For 8GB RAM, we expect chat model to recommend "1.5b" because ram_gb <= 9.0
         assert!(recs.chat.is_some());
         assert_eq!(recs.chat.as_ref().unwrap().variant.tag, "qwen2.5:1.5b");
-        
+
         // Embedding should be found
         assert!(recs.embedding.is_some());
-        assert_eq!(recs.embedding.as_ref().unwrap().variant.tag, "bge-large-zh:latest");
+        assert_eq!(
+            recs.embedding.as_ref().unwrap().variant.tag,
+            "bge-large-zh:latest"
+        );
 
         // Vision should be None for <= 8GB RAM
         assert!(recs.vision.is_none());

@@ -40,10 +40,18 @@ struct ApiResponse {
 
 impl ApiResponse {
     fn ok(data: serde_json::Value) -> Self {
-        Self { success: true, data: Some(data), error: None }
+        Self {
+            success: true,
+            data: Some(data),
+            error: None,
+        }
     }
     fn err(error: String) -> Self {
-        Self { success: false, data: None, error: Some(error) }
+        Self {
+            success: false,
+            data: None,
+            error: Some(error),
+        }
     }
 }
 
@@ -135,9 +143,11 @@ async fn handle_request<R: Runtime>(
     println!("[DebugHTTP] {} {}", method, path);
 
     match (method, path) {
-        ("GET", "/ping") => {
-            (200, serde_json::to_string(&ApiResponse::ok(serde_json::json!({"pong": true}))).unwrap_or_default())
-        }
+        ("GET", "/ping") => (
+            200,
+            serde_json::to_string(&ApiResponse::ok(serde_json::json!({"pong": true})))
+                .unwrap_or_default(),
+        ),
         ("GET", "/read-route") => {
             // 通过 localStorage 和 location.href 一起验证当前路由
             let app_clone = app.clone();
@@ -172,7 +182,11 @@ async fn handle_request<R: Runtime>(
                 { "name": "Models", "path": "/models" },
                 { "name": "SnapNote", "path": "/snapnote" }
             ]);
-            (200, serde_json::to_string(&ApiResponse::ok(serde_json::json!({ "pages": pages }))).unwrap_or_default())
+            (
+                200,
+                serde_json::to_string(&ApiResponse::ok(serde_json::json!({ "pages": pages })))
+                    .unwrap_or_default(),
+            )
         }
         ("GET", "/state") => {
             // Use eval to read window.location.pathname via the main thread,
@@ -193,11 +207,25 @@ async fn handle_request<R: Runtime>(
             });
             match send_result {
                 Ok(_) => match rx.recv() {
-                    Ok(Ok(data)) => (200, serde_json::to_string(&ApiResponse::ok(data)).unwrap_or_default()),
-                    Ok(Err(e)) => (500, serde_json::to_string(&ApiResponse::err(e)).unwrap_or_default()),
-                    Err(_) => (500, serde_json::to_string(&ApiResponse::err("Channel closed".to_string())).unwrap_or_default()),
+                    Ok(Ok(data)) => (
+                        200,
+                        serde_json::to_string(&ApiResponse::ok(data)).unwrap_or_default(),
+                    ),
+                    Ok(Err(e)) => (
+                        500,
+                        serde_json::to_string(&ApiResponse::err(e)).unwrap_or_default(),
+                    ),
+                    Err(_) => (
+                        500,
+                        serde_json::to_string(&ApiResponse::err("Channel closed".to_string()))
+                            .unwrap_or_default(),
+                    ),
                 },
-                Err(e) => (500, serde_json::to_string(&ApiResponse::err(format!("Main thread error: {}", e))).unwrap_or_default()),
+                Err(e) => (
+                    500,
+                    serde_json::to_string(&ApiResponse::err(format!("Main thread error: {}", e)))
+                        .unwrap_or_default(),
+                ),
             }
         }
         ("POST", "/navigate") => {
@@ -213,7 +241,9 @@ async fn handle_request<R: Runtime>(
                     let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
                     let send_result = app.run_on_main_thread(move || {
                         let res = if let Some(window) = app_clone.get_webview_window("main") {
-                            window.eval(&js).map_err(|e| format!("Failed to navigate: {}", e))
+                            window
+                                .eval(&js)
+                                .map_err(|e| format!("Failed to navigate: {}", e))
                         } else {
                             Err("Main window not found".to_string())
                         };
@@ -228,36 +258,67 @@ async fn handle_request<R: Runtime>(
                         Err(e) => (500, serde_json::to_string(&ApiResponse::err(format!("Main thread error: {}", e))).unwrap_or_default()),
                     }
                 }
-                Err(e) => (400, serde_json::to_string(&ApiResponse::err(format!("Invalid request: {}", e))).unwrap_or_default()),
+                Err(e) => (
+                    400,
+                    serde_json::to_string(&ApiResponse::err(format!("Invalid request: {}", e)))
+                        .unwrap_or_default(),
+                ),
             }
         }
-        ("POST", "/execute") => {
-            match serde_json::from_str::<ExecuteRequest>(body) {
-                Ok(req) => {
-                    let app_clone = app.clone();
-                    let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
-                    let send_result = app.run_on_main_thread(move || {
-                        let res = if let Some(window) = app_clone.get_webview_window("main") {
-                            window.eval(&req.code).map_err(|e| format!("Failed to execute JS: {}", e))
-                        } else {
-                            Err("Main window not found".to_string())
-                        };
-                        let _ = tx.send(res);
-                    });
-                    match send_result {
-                        Ok(_) => match rx.recv() {
-                            Ok(Ok(_)) => (200, serde_json::to_string(&ApiResponse::ok(serde_json::json!({ "executed": true }))).unwrap_or_default()),
-                            Ok(Err(e)) => (500, serde_json::to_string(&ApiResponse::err(e)).unwrap_or_default()),
-                            Err(_) => (500, serde_json::to_string(&ApiResponse::err("Channel closed".to_string())).unwrap_or_default()),
-                        },
-                        Err(e) => (500, serde_json::to_string(&ApiResponse::err(format!("Main thread error: {}", e))).unwrap_or_default()),
-                    }
+        ("POST", "/execute") => match serde_json::from_str::<ExecuteRequest>(body) {
+            Ok(req) => {
+                let app_clone = app.clone();
+                let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+                let send_result = app.run_on_main_thread(move || {
+                    let res = if let Some(window) = app_clone.get_webview_window("main") {
+                        window
+                            .eval(&req.code)
+                            .map_err(|e| format!("Failed to execute JS: {}", e))
+                    } else {
+                        Err("Main window not found".to_string())
+                    };
+                    let _ = tx.send(res);
+                });
+                match send_result {
+                    Ok(_) => match rx.recv() {
+                        Ok(Ok(_)) => (
+                            200,
+                            serde_json::to_string(&ApiResponse::ok(
+                                serde_json::json!({ "executed": true }),
+                            ))
+                            .unwrap_or_default(),
+                        ),
+                        Ok(Err(e)) => (
+                            500,
+                            serde_json::to_string(&ApiResponse::err(e)).unwrap_or_default(),
+                        ),
+                        Err(_) => (
+                            500,
+                            serde_json::to_string(&ApiResponse::err("Channel closed".to_string()))
+                                .unwrap_or_default(),
+                        ),
+                    },
+                    Err(e) => (
+                        500,
+                        serde_json::to_string(&ApiResponse::err(format!(
+                            "Main thread error: {}",
+                            e
+                        )))
+                        .unwrap_or_default(),
+                    ),
                 }
-                Err(e) => (400, serde_json::to_string(&ApiResponse::err(format!("Invalid request: {}", e))).unwrap_or_default()),
             }
-        }
+            Err(e) => (
+                400,
+                serde_json::to_string(&ApiResponse::err(format!("Invalid request: {}", e)))
+                    .unwrap_or_default(),
+            ),
+        },
         ("OPTIONS", _) => (200, String::new()),
-        _ => (404, serde_json::to_string(&ApiResponse::err("Not Found".to_string())).unwrap_or_default()),
+        _ => (
+            404,
+            serde_json::to_string(&ApiResponse::err("Not Found".to_string())).unwrap_or_default(),
+        ),
     }
 }
 

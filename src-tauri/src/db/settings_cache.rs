@@ -1,7 +1,7 @@
-use std::collections::HashMap;
-use std::sync::RwLock;
 use crate::db::settings;
 use rusqlite::Connection;
+use std::collections::HashMap;
+use std::sync::RwLock;
 
 pub struct SettingsCache {
     cache: RwLock<HashMap<String, String>>,

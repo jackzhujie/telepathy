@@ -81,17 +81,23 @@ impl ModelHubManager {
             for rm in registry.models {
                 let cat = match rm.model_type {
                     crate::services::model_registry::ModelType::Chat => ModelCategory::Chat,
-                    crate::services::model_registry::ModelType::Embedding => ModelCategory::Embedding,
+                    crate::services::model_registry::ModelType::Embedding => {
+                        ModelCategory::Embedding
+                    }
                     crate::services::model_registry::ModelType::Vision => ModelCategory::Vision,
                     crate::services::model_registry::ModelType::Unknown => ModelCategory::Other,
                 };
-                
+
                 // 将本地 sizes 静态转换为 Hub 变体规格，免除线上网络拉取开销
-                let variants = rm.sizes.iter().map(|s| ModelVariant {
-                    tag: format!("{}:{}", rm.id, s.tag),
-                    size: (s.file_size_gb * 1024.0 * 1024.0 * 1024.0) as u64,
-                    params: s.params.clone(),
-                }).collect();
+                let variants = rm
+                    .sizes
+                    .iter()
+                    .map(|s| ModelVariant {
+                        tag: format!("{}:{}", rm.id, s.tag),
+                        size: (s.file_size_gb * 1024.0 * 1024.0 * 1024.0) as u64,
+                        params: s.params.clone(),
+                    })
+                    .collect();
 
                 let entry = models.entry(rm.name.clone()).or_insert_with(|| HubModel {
                     name: rm.name.clone(),
@@ -102,7 +108,7 @@ impl ModelHubManager {
                     category: cat,
                     capabilities: vec!["gguf".to_string()],
                 });
-                
+
                 if entry.variants.is_empty() {
                     entry.variants = variants;
                 }

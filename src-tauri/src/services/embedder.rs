@@ -18,7 +18,9 @@ unsafe impl Sync for CachedEmbedContext {}
 static GLOBAL_CONTEXT: OnceLock<Arc<Mutex<Option<CachedEmbedContext>>>> = OnceLock::new();
 
 fn get_global_context() -> Arc<Mutex<Option<CachedEmbedContext>>> {
-    GLOBAL_CONTEXT.get_or_init(|| Arc::new(Mutex::new(None))).clone()
+    GLOBAL_CONTEXT
+        .get_or_init(|| Arc::new(Mutex::new(None)))
+        .clone()
 }
 
 pub struct Embedder {
@@ -59,7 +61,9 @@ impl Embedder {
 
         // 3. Now read the cached value
         let guard = cached_context.lock().unwrap_or_else(|e| e.into_inner());
-        let cached = guard.as_ref().ok_or_else(|| AppError::Internal("Model not loaded".into()))?;
+        let cached = guard
+            .as_ref()
+            .ok_or_else(|| AppError::Internal("Model not loaded".into()))?;
         Ok(cached.model.n_embd() as usize)
     }
 
@@ -83,7 +87,9 @@ impl Embedder {
             if need_load {
                 // Drop the old context before loading the new one to save memory
                 if guard.is_some() {
-                    let _g = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                    let _g = crate::services::llama_backend::ACQUIRE_LOCK
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner());
                     *guard = None;
                 }
 
@@ -93,12 +99,17 @@ impl Embedder {
                 let params = llama_cpp_4::model::params::LlamaModelParams::default()
                     .with_n_gpu_layers(0)
                     .with_main_gpu(-1);
-                
+
                 let model = {
-                    let _g = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                    let _g = crate::services::llama_backend::ACQUIRE_LOCK
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner());
                     LlamaModel::load_from_file(&embed_backend, &model_path, &params)
-                }.map_err(|e| AppError::Internal(format!("Failed to load embedding model: {}", e)))?;
-                
+                }
+                .map_err(|e| {
+                    AppError::Internal(format!("Failed to load embedding model: {}", e))
+                })?;
+
                 let model = Arc::new(model);
 
                 let ctx_params = llama_cpp_4::context::params::LlamaContextParams::default()
@@ -107,12 +118,17 @@ impl Embedder {
                     .with_flash_attention(false);
 
                 let ctx = {
-                    let _g = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                    let _g = crate::services::llama_backend::ACQUIRE_LOCK
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner());
                     model.new_context(&embed_backend, ctx_params)
-                }.map_err(|e| AppError::Internal(format!("Failed to create embedding context: {}", e)))?;
+                }
+                .map_err(|e| {
+                    AppError::Internal(format!("Failed to create embedding context: {}", e))
+                })?;
 
                 let static_ctx: LlamaContext<'static> = unsafe { std::mem::transmute(ctx) };
-                
+
                 *guard = Some(CachedEmbedContext {
                     context: static_ctx,
                     model,
@@ -151,7 +167,9 @@ impl Embedder {
                     }
 
                     let decode_res = {
-                        let _g = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                        let _g = crate::services::llama_backend::ACQUIRE_LOCK
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner());
                         ctx.decode(&mut batch)
                     };
                     decode_res.map_err(|e| AppError::Internal(format!("Decode error: {}", e)))?;
@@ -234,6 +252,4 @@ mod tests {
             assert!(!all_zeros, "Embedding is all zeros!");
         }
     }
-
 }
-

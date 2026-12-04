@@ -1,9 +1,9 @@
 use crate::errors::AppError;
+use cxx::UniquePtr;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
-use usearch::ffi::{Index, new_cos};
-use cxx::UniquePtr;
+use usearch::ffi::{new_cos, Index};
 
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
@@ -24,7 +24,6 @@ pub struct HnswIndex {
 unsafe impl Send for HnswIndex {}
 unsafe impl Sync for HnswIndex {}
 
-
 pub struct HnswIndexManager {
     indexes: RwLock<HashMap<Option<String>, Arc<HnswIndex>>>,
     data_dir: PathBuf,
@@ -32,12 +31,14 @@ pub struct HnswIndexManager {
 
 impl HnswIndex {
     pub fn new(dimension: usize) -> Result<Self, AppError> {
-        let index = new_cos(dimension, "f32", 16, 128, 64)
-            .map_err(|e| AppError::Internal(format!("Failed to create HNSW index: {}", e.what())))?;
+        let index = new_cos(dimension, "f32", 16, 128, 64).map_err(|e| {
+            AppError::Internal(format!("Failed to create HNSW index: {}", e.what()))
+        })?;
 
         // Reserve initial capacity to prevent out of bounds crashes
-        index.reserve(1000)
-            .map_err(|e| AppError::Internal(format!("Failed to reserve initial capacity: {}", e.what())))?;
+        index.reserve(1000).map_err(|e| {
+            AppError::Internal(format!("Failed to reserve initial capacity: {}", e.what()))
+        })?;
 
         Ok(Self {
             index,
@@ -46,11 +47,7 @@ impl HnswIndex {
         })
     }
 
-    pub fn search(
-        &self,
-        embedding: &[f32],
-        top_k: usize,
-    ) -> Result<Vec<(String, f32)>, AppError> {
+    pub fn search(&self, embedding: &[f32], top_k: usize) -> Result<Vec<(String, f32)>, AppError> {
         if embedding.len() != self.dimension {
             return Err(AppError::Internal(format!(
                 "Embedding dimension mismatch: expected {}, got {}",
@@ -70,7 +67,9 @@ impl HnswIndex {
             .iter()
             .zip(results.distances.iter())
             .filter_map(|(&key, &distance)| {
-                chunk_ids.get(&(key as usize)).map(|id| (id.clone(), distance))
+                chunk_ids
+                    .get(&(key as usize))
+                    .map(|id| (id.clone(), distance))
             })
             .collect();
 
@@ -90,8 +89,12 @@ impl HnswIndex {
         let current_capacity = self.index.capacity();
         if current_size >= current_capacity {
             let new_capacity = (current_capacity * 2).max(1000);
-            self.index.reserve(new_capacity)
-                .map_err(|e| AppError::Internal(format!("Failed to dynamically reserve HNSW capacity: {}", e.what())))?;
+            self.index.reserve(new_capacity).map_err(|e| {
+                AppError::Internal(format!(
+                    "Failed to dynamically reserve HNSW capacity: {}",
+                    e.what()
+                ))
+            })?;
         }
 
         let key = current_size as u32;
@@ -118,12 +121,18 @@ impl HnswIndex {
     pub fn load(path: &Path, dimension: usize) -> Result<Self, AppError> {
         let quant = "f32";
         // Fix: Pre-allocate index using the actual dimension of the model (1024 or custom) and healthy connectivity/ef options
-        let index = new_cos(dimension, &quant, 16, 128, 64)
-            .map_err(|e: cxx::Exception| AppError::Internal(format!("Failed to create temporary index for loading: {}", e.what())))?;
-        
+        let index = new_cos(dimension, &quant, 16, 128, 64).map_err(|e: cxx::Exception| {
+            AppError::Internal(format!(
+                "Failed to create temporary index for loading: {}",
+                e.what()
+            ))
+        })?;
+
         index
             .load(path.to_str().unwrap())
-            .map_err(|e: cxx::Exception| AppError::Internal(format!("Failed to load index: {}", e.what())))?;
+            .map_err(|e: cxx::Exception| {
+                AppError::Internal(format!("Failed to load index: {}", e.what()))
+            })?;
 
         let actual_dimension = index.dimensions();
         Ok(Self {
@@ -196,7 +205,10 @@ impl HnswIndexManager {
                 };
                 match load_meta() {
                     Ok(meta) => match meta {
-                        HnswMeta::V2 { dimension: dim, chunk_ids } => {
+                        HnswMeta::V2 {
+                            dimension: dim,
+                            chunk_ids,
+                        } => {
                             resolved_dimension = dim;
                             let converted: HashMap<usize, String> = chunk_ids
                                 .into_iter()
@@ -213,7 +225,10 @@ impl HnswIndexManager {
                         }
                     },
                     Err(e) => {
-                        eprintln!("[HNSW] Warning: failed to load or parse metadata at {:?}: {}", meta_path, e);
+                        eprintln!(
+                            "[HNSW] Warning: failed to load or parse metadata at {:?}: {}",
+                            meta_path, e
+                        );
                     }
                 }
             }
@@ -417,7 +432,8 @@ impl HnswIndexManager {
             for entry in entries.flatten() {
                 let path = entry.path();
                 if path.extension().is_some_and(|e| e == "usearch") {
-                    let file_stem = path.file_stem()
+                    let file_stem = path
+                        .file_stem()
                         .and_then(|s| s.to_str())
                         .map(|s| s.to_string());
 
@@ -435,24 +451,34 @@ impl HnswIndexManager {
                         };
                         match load_meta() {
                             Ok(meta) => match meta {
-                                HnswMeta::V2 { dimension: dim, chunk_ids } => {
+                                HnswMeta::V2 {
+                                    dimension: dim,
+                                    chunk_ids,
+                                } => {
                                     dimension = dim;
                                     let converted: HashMap<usize, String> = chunk_ids
                                         .into_iter()
-                                        .filter_map(|(k, v)| k.parse::<usize>().ok().map(|n| (n, v)))
+                                        .filter_map(|(k, v)| {
+                                            k.parse::<usize>().ok().map(|n| (n, v))
+                                        })
                                         .collect();
                                     chunk_ids_opt = Some(converted);
                                 }
                                 HnswMeta::V1(ids) => {
                                     let converted: HashMap<usize, String> = ids
                                         .into_iter()
-                                        .filter_map(|(k, v)| k.parse::<usize>().ok().map(|n| (n, v)))
+                                        .filter_map(|(k, v)| {
+                                            k.parse::<usize>().ok().map(|n| (n, v))
+                                        })
                                         .collect();
                                     chunk_ids_opt = Some(converted);
                                 }
                             },
                             Err(e) => {
-                                eprintln!("[HNSW] Warning: failed to load or parse metadata at {:?}: {}", meta_path, e);
+                                eprintln!(
+                                    "[HNSW] Warning: failed to load or parse metadata at {:?}: {}",
+                                    meta_path, e
+                                );
                             }
                         }
                     }
@@ -487,9 +513,10 @@ pub fn with_hnsw_manager<F, R>(f: F) -> Result<R, AppError>
 where
     F: FnOnce(&HnswIndexManager) -> R,
 {
-    HNSW_MANAGER.get().map(|m| f(&*m.lock().unwrap())).ok_or_else(|| {
-        AppError::Internal("HNSW manager not initialized".to_string())
-    })
+    HNSW_MANAGER
+        .get()
+        .map(|m| f(&*m.lock().unwrap()))
+        .ok_or_else(|| AppError::Internal("HNSW manager not initialized".to_string()))
 }
 
 pub fn load_existing_indexes_on_startup() {
@@ -508,10 +535,10 @@ mod tests {
     #[test]
     fn test_hnsw_save_and_load() {
         println!("Test started.");
-        
+
         let index = HnswIndex::new(128).unwrap();
         println!("Index created successfully. Size: {}", index.size());
-        
+
         let vector = vec![1.0; 128];
         println!("Adding vector...");
         index.add("chunk_1", &vector).unwrap();
@@ -527,7 +554,10 @@ mod tests {
         let restored = HnswIndex::load(&Path::new(test_path), 128).unwrap();
         assert_eq!(restored.size(), 1);
         assert_eq!(restored.dimension(), 128);
-        println!("Index restored successfully. Dimensions: {}", restored.dimension());
+        println!(
+            "Index restored successfully. Dimensions: {}",
+            restored.dimension()
+        );
 
         // Clean up
         let _ = fs::remove_file(test_path);
@@ -536,28 +566,34 @@ mod tests {
 
     #[test]
     fn test_hnsw_manager_metadata_compatibility() {
-        let temp_dir_path = std::env::temp_dir().join(format!("telepathy_test_{}", uuid::Uuid::new_v4()));
+        let temp_dir_path =
+            std::env::temp_dir().join(format!("telepathy_test_{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&temp_dir_path).unwrap();
         let manager = HnswIndexManager::new(temp_dir_path.clone());
-        
+
         let project_id = Some("test_proj");
         let dimension = 128;
-        
+
         // 1. Create and add a chunk
-        manager.add_chunk("chunk_v2", &vec![1.0; 128], dimension, project_id).unwrap();
-        
+        manager
+            .add_chunk("chunk_v2", &vec![1.0; 128], dimension, project_id)
+            .unwrap();
+
         // save_index is implicitly called inside add_chunk, but let's call it explicitly as well
         manager.save_index(project_id).unwrap();
-        
+
         // 2. Verify that the saved metadata is in V2 format
         let meta_path = manager.get_meta_path(project_id);
         assert!(meta_path.exists());
         let meta_content = fs::read_to_string(&meta_path).unwrap();
-        
+
         // Attempt to parse it as HnswMeta and ensure it matches V2
         let parsed_meta: HnswMeta = serde_json::from_str(&meta_content).unwrap();
         match parsed_meta {
-            HnswMeta::V2 { dimension: dim, chunk_ids } => {
+            HnswMeta::V2 {
+                dimension: dim,
+                chunk_ids,
+            } => {
                 assert_eq!(dim, dimension);
                 assert_eq!(chunk_ids.len(), 1);
                 assert_eq!(chunk_ids.get("0").unwrap(), "chunk_v2");
@@ -566,29 +602,31 @@ mod tests {
                 panic!("Expected V2 metadata format, found V1");
             }
         }
-        
+
         // 3. Test V1 compatibility
         // Create V1 metadata format (just a HashMap<usize, String>)
         let mut v1_map = HashMap::new();
         v1_map.insert(0, "chunk_v1".to_string());
         let v1_meta_content = serde_json::to_string_pretty(&v1_map).unwrap();
-        
+
         let v1_project_id = Some("v1_proj");
         let v1_index_path = manager.get_index_path(v1_project_id);
         let v1_meta_path = manager.get_meta_path(v1_project_id);
-        
+
         // Create and save temporary index
         let index = HnswIndex::new(dimension).unwrap();
         index.add("chunk_v1", &vec![2.0; 128]).unwrap();
         index.save(&v1_index_path).unwrap();
-        
+
         // Write V1 metadata format file
         fs::write(&v1_meta_path, v1_meta_content).unwrap();
-        
+
         // Load index using HnswIndexManager and check V1 compatibility
-        let loaded_v1_index = manager.get_or_create_index(dimension, v1_project_id).unwrap();
+        let loaded_v1_index = manager
+            .get_or_create_index(dimension, v1_project_id)
+            .unwrap();
         assert_eq!(loaded_v1_index.size(), 1);
-        
+
         let ids = loaded_v1_index.chunk_ids.read().unwrap();
         assert_eq!(ids.len(), 1);
         assert_eq!(ids.get(&0).unwrap(), "chunk_v1");
@@ -599,7 +637,8 @@ mod tests {
 
     #[test]
     fn test_hnsw_rebuild_index_persistence() {
-        let temp_dir_path = std::env::temp_dir().join(format!("telepathy_test_{}", uuid::Uuid::new_v4()));
+        let temp_dir_path =
+            std::env::temp_dir().join(format!("telepathy_test_{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&temp_dir_path).unwrap();
         let manager = HnswIndexManager::new(temp_dir_path.clone());
         let project_id = Some("test_rebuild_proj");
@@ -610,30 +649,36 @@ mod tests {
         conn.execute(
             "CREATE TABLE documents (id TEXT PRIMARY KEY, project_id TEXT)",
             [],
-        ).unwrap();
+        )
+        .unwrap();
         conn.execute(
             "CREATE TABLE chunks (id TEXT PRIMARY KEY, document_id TEXT)",
             [],
-        ).unwrap();
+        )
+        .unwrap();
         conn.execute(
             "CREATE TABLE chunk_embeddings (chunk_id TEXT PRIMARY KEY, embedding BLOB)",
             [],
-        ).unwrap();
+        )
+        .unwrap();
 
         // 插入测试数据
         conn.execute(
             "INSERT INTO documents (id, project_id) VALUES ('doc1', 'test_rebuild_proj')",
             [],
-        ).unwrap();
+        )
+        .unwrap();
         conn.execute(
             "INSERT INTO chunks (id, document_id) VALUES ('chunk1', 'doc1')",
             [],
-        ).unwrap();
+        )
+        .unwrap();
         let embedding_bytes = crate::db::vectors::f32_vec_to_bytes(&vec![0.5; 128]);
         conn.execute(
             "INSERT INTO chunk_embeddings (chunk_id, embedding) VALUES ('chunk1', ?1)",
             [embedding_bytes],
-        ).unwrap();
+        )
+        .unwrap();
 
         // 2. 第一次 rebuild_index
         manager.rebuild_index(project_id, &conn, dimension).unwrap();
@@ -641,7 +686,10 @@ mod tests {
         // 3. 验证对应的 HNSW 索引和 metadata 是否保存至磁盘
         let index_path = manager.get_index_path(project_id);
         let meta_path = manager.get_meta_path(project_id);
-        assert!(index_path.exists(), "Rebuilt index path should exist on disk");
+        assert!(
+            index_path.exists(),
+            "Rebuilt index path should exist on disk"
+        );
         assert!(meta_path.exists(), "Rebuilt meta path should exist on disk");
 
         // 清理临时目录
@@ -650,7 +698,8 @@ mod tests {
 
     #[test]
     fn test_hnsw_metadata_corrupt_warning() {
-        let temp_dir_path = std::env::temp_dir().join(format!("telepathy_test_{}", uuid::Uuid::new_v4()));
+        let temp_dir_path =
+            std::env::temp_dir().join(format!("telepathy_test_{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&temp_dir_path).unwrap();
         let manager = HnswIndexManager::new(temp_dir_path.clone());
         let project_id = Some("corrupt_meta_proj");
@@ -668,7 +717,10 @@ mod tests {
         // 3. 触发 get_or_create_index
         // 虽然元数据损坏，但加载过程应当恢复（fallback）而不能崩溃，并打印警告。
         let result = manager.get_or_create_index(dimension, project_id);
-        assert!(result.is_ok(), "Should fallback and return Ok even if metadata is corrupt");
+        assert!(
+            result.is_ok(),
+            "Should fallback and return Ok even if metadata is corrupt"
+        );
 
         // 清理临时目录
         let _ = fs::remove_dir_all(&temp_dir_path);

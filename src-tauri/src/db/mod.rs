@@ -50,7 +50,9 @@ pub fn db_path(app_handle: &tauri::AppHandle) -> Result<PathBuf, AppError> {
 }
 
 /// Helper: get a connection from the shared state
-pub async fn open_connection(state: &DbState) -> Result<tokio::sync::MutexGuard<'_, Connection>, AppError> {
+pub async fn open_connection(
+    state: &DbState,
+) -> Result<tokio::sync::MutexGuard<'_, Connection>, AppError> {
     Ok(state.connection.lock().await)
 }
 

@@ -97,7 +97,10 @@ pub async fn index_document(
         let embeddings = match emb.embed_batch(chunk_slice).await {
             Ok(embs) => Some(embs),
             Err(e) => {
-                println!("[Indexing] Warning: batch embedding failed for batch {}: {}", batch_idx, e);
+                println!(
+                    "[Indexing] Warning: batch embedding failed for batch {}: {}",
+                    batch_idx, e
+                );
                 None
             }
         };
@@ -122,7 +125,12 @@ pub async fn index_document(
                     vectors::insert_embedding(&conn, &chunk_id, embedding)?;
 
                     let add_result = with_hnsw_manager(|manager| {
-                        manager.add_chunk(&chunk_id, embedding, embedding.len(), doc.project_id.as_deref())
+                        manager.add_chunk(
+                            &chunk_id,
+                            embedding,
+                            embedding.len(),
+                            doc.project_id.as_deref(),
+                        )
                     });
                     if let Err(e) = add_result.and_then(|r| r) {
                         println!("[HNSW] Warning: failed to add chunk to index: {}", e);

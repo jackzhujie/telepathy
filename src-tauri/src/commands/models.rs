@@ -78,7 +78,8 @@ pub async fn get_model_hub(
 
     // 4. 计算推荐
     let recommendations = Recommender::get_recommendations(&hardware, &hub_cache);
-    let primary_recommendations = Recommender::compute_primary_recommendations(&hardware, &hub_cache);
+    let primary_recommendations =
+        Recommender::compute_primary_recommendations(&hardware, &hub_cache);
 
     // 4.5 获取排行榜（与全量列表使用同一数据源）
     let (leaderboard, trending) = ModelHubManager::get_rankings(&hub_cache, is_china).await;
@@ -213,7 +214,6 @@ pub async fn install_model(
 
     let db_path = crate::db::db_path(&app_handle)?;
 
-
     // Identify Source
     let is_china = GeoSensor::is_likely_in_china().await;
 
@@ -338,7 +338,9 @@ pub async fn install_model(
         format!("{}.gguf", safe_variant_name_prefixed)
     };
     let final_path = app_data_dir.join("downloads").join(&dest_filename);
-    let temp_path = app_data_dir.join("downloads").join(format!("{}.part", dest_filename));
+    let temp_path = app_data_dir
+        .join("downloads")
+        .join(format!("{}.part", dest_filename));
 
     let registration_id = format!("{}:{}", model_name, actual_variant);
     let downloader = ModelDownloader::new();

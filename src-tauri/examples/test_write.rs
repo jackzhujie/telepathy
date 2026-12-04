@@ -1,4 +1,3 @@
-
 // Test debug route file writing
 fn main() {
     let dir = std::env::var("TELEPATHY_DATA_DIR")

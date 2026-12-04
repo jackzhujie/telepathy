@@ -12,7 +12,9 @@ pub fn is_sidecar_installed(app_handle: &AppHandle) -> bool {
 
 /// Get the expected path to the sidecar executable
 pub fn get_sidecar_path(app_handle: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    Ok(crate::db::data_dir(app_handle)?.join("sidecar").join("parser-advanced"))
+    Ok(crate::db::data_dir(app_handle)?
+        .join("sidecar")
+        .join("parser-advanced"))
 }
 
 /// Check if a file type requires the sidecar
@@ -95,12 +97,16 @@ pub async fn render_pdf_pages_via_sidecar(
     let count = files
         .filter_map(|entry| entry.ok())
         .filter(|entry| {
-            entry.path().extension()
-                .map(|ext| ext.to_string_lossy().to_lowercase() == "jpg" || ext.to_string_lossy().to_lowercase() == "png")
+            entry
+                .path()
+                .extension()
+                .map(|ext| {
+                    ext.to_string_lossy().to_lowercase() == "jpg"
+                        || ext.to_string_lossy().to_lowercase() == "png"
+                })
                 .unwrap_or(false)
         })
         .count();
 
     Ok(count)
 }
-

@@ -71,10 +71,7 @@ impl ChatTemplateType {
                         "assistant" => "assistant",
                         _ => "user",
                     };
-                    prompt.push_str(&format!(
-                        "<|{}|>\n{}<|end|>\n",
-                        role, msg.content
-                    ));
+                    prompt.push_str(&format!("<|{}|>\n{}<|end|>\n", role, msg.content));
                 }
                 prompt.push_str("<|assistant|>\n");
             }

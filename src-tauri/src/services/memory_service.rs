@@ -2,9 +2,9 @@ use crate::db::memories::{self, Memory};
 use crate::errors::AppError;
 use crate::services::embedder;
 use crate::services::inference::{Message, SamplingConfig};
+use std::sync::Arc;
 use tauri::Manager;
 use uuid::Uuid;
-use std::sync::Arc;
 
 const EXTRACTION_PROMPT_TEMPLATE: &str = r#"请结合【用户本轮提问】与【助理本轮回复】，
 客观提炼用户长期有效的固定信息，用于个人长期记忆。
@@ -61,16 +61,20 @@ pub async fn extract_and_save_memory(
             let cancel = Arc::new(tokio_util::sync::CancellationToken::new());
 
             let stream_res = engine.stream_chat(messages, sampling, tx, cancel).await;
-            
+
             if stream_res.is_ok() {
                 while let Some(token) = rx.recv().await {
                     extracted_text.push_str(&token);
                 }
             } else {
-                return Err(AppError::Internal("Failed to run extraction inference".into()));
+                return Err(AppError::Internal(
+                    "Failed to run extraction inference".into(),
+                ));
             }
         } else {
-             return Err(AppError::Internal("Inference engine not initialized".into()));
+            return Err(AppError::Internal(
+                "Inference engine not initialized".into(),
+            ));
         }
     }
 
@@ -86,9 +90,11 @@ pub async fn extract_and_save_memory(
     // Embed the memory
     let app_data_dir = crate::db::data_dir(app_handle)?;
     let embedding_model_path = app_data_dir.join("downloads").join(embedding_model);
-    
+
     if !embedding_model_path.exists() {
-        return Err(AppError::Internal("Embedding model not found for memory extraction".into()));
+        return Err(AppError::Internal(
+            "Embedding model not found for memory extraction".into(),
+        ));
     }
 
     let emb = embedder::Embedder::new(&embedding_model_path.to_string_lossy());

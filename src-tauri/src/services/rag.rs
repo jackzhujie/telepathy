@@ -32,18 +32,27 @@ pub fn search_with_embedding(
     similarity_threshold: f32,
 ) -> Result<Vec<SearchSource>, AppError> {
     // 1. 检索文档片段 (优先使用 HNSW, 失败则降级到 SQLite 暴力搜索)
-    let doc_results = match vectors::search_similar_hnsw(conn, embedding, top_k as usize, project_id.clone(), similarity_threshold) {
+    let doc_results = match vectors::search_similar_hnsw(
+        conn,
+        embedding,
+        top_k as usize,
+        project_id.clone(),
+        similarity_threshold,
+    ) {
         Ok(results) => {
-            println!("[RAG] HNSW vector search succeeded, found {} results", results.len());
+            println!(
+                "[RAG] HNSW vector search succeeded, found {} results",
+                results.len()
+            );
             results
         }
         Err(e) => {
             eprintln!("[RAG] Warning: HNSW search failed or index not loaded. Falling back to SQLite brute-force search: {}", e);
-            vectors::search_similar(conn, embedding, top_k as usize, project_id.clone())
-                .map_err(|err| AppError::Internal(format!("Failed to search similar chunks: {}", err)))?
+            vectors::search_similar(conn, embedding, top_k as usize, project_id.clone()).map_err(
+                |err| AppError::Internal(format!("Failed to search similar chunks: {}", err)),
+            )?
         }
     };
-
 
     let mut combined_results: Vec<SearchSource> = doc_results
         .into_iter()
@@ -262,8 +271,8 @@ pub fn build_inference_messages_with_user(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rusqlite::Connection;
     use crate::db::vectors::{self, Chunk};
+    use rusqlite::Connection;
 
     fn setup_db() -> Connection {
         let conn = Connection::open_in_memory().unwrap();
@@ -302,15 +311,13 @@ mod tests {
 
         // Under unit test environment without initializing HNSW manager, search_similar_hnsw will fail.
         // The search_with_embedding function should print fallback warning and fallback to SQLite vector search.
-        let results = search_with_embedding(
-            &[1.0, 0.0, 0.0],
-            &conn,
-            1,
-            Some("p1".to_string()),
-            0.5,
-        );
+        let results =
+            search_with_embedding(&[1.0, 0.0, 0.0], &conn, 1, Some("p1".to_string()), 0.5);
 
-        assert!(results.is_ok(), "search_with_embedding should succeed via SQLite fallback");
+        assert!(
+            results.is_ok(),
+            "search_with_embedding should succeed via SQLite fallback"
+        );
         let results = results.unwrap();
         assert_eq!(results.len(), 1, "Should find 1 document result");
         assert_eq!(results[0].id, "c1");
@@ -318,4 +325,3 @@ mod tests {
         assert_eq!(results[0].document_name, "doc-1");
     }
 }
-

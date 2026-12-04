@@ -6,7 +6,6 @@ use crate::errors::AppError;
 use std::path::Path;
 use tauri::{AppHandle, Manager};
 
-
 /// Unified entry point for asynchronous document parsing
 pub async fn parse_document_async(path: &Path, app_handle: &AppHandle) -> Result<String, AppError> {
     let extension = path
@@ -16,8 +15,14 @@ pub async fn parse_document_async(path: &Path, app_handle: &AppHandle) -> Result
         .to_lowercase();
 
     let cache = app_handle.state::<std::sync::Arc<crate::db::settings_cache::SettingsCache>>();
-    let use_vision_parser = cache.get("use_vision_parser").map(|s| s == "true").unwrap_or(false);
-    let enable_office_parser = cache.get("enable_office_parser").map(|s| s == "true").unwrap_or(false);
+    let use_vision_parser = cache
+        .get("use_vision_parser")
+        .map(|s| s == "true")
+        .unwrap_or(false);
+    let enable_office_parser = cache
+        .get("enable_office_parser")
+        .map(|s| s == "true")
+        .unwrap_or(false);
 
     match extension.as_str() {
         "txt" | "md" | "json" | "csv" => {
@@ -35,13 +40,11 @@ pub async fn parse_document_async(path: &Path, app_handle: &AppHandle) -> Result
             }
             let path_clone = path.to_path_buf();
             let ext_clone = extension.clone();
-            tokio::task::spawn_blocking(move || {
-                match ext_clone.as_str() {
-                    "docx" => core::parse_docx(&path_clone),
-                    "xlsx" | "xls" => core::parse_excel(&path_clone),
-                    "pptx" => core::parse_pptx(&path_clone),
-                    _ => unreachable!(),
-                }
+            tokio::task::spawn_blocking(move || match ext_clone.as_str() {
+                "docx" => core::parse_docx(&path_clone),
+                "xlsx" | "xls" => core::parse_excel(&path_clone),
+                "pptx" => core::parse_pptx(&path_clone),
+                _ => unreachable!(),
             })
             .await
             .map_err(|e| AppError::Internal(format!("Task failed: {}", e)))?
@@ -83,4 +86,3 @@ pub async fn parse_document_async(path: &Path, app_handle: &AppHandle) -> Result
         ))),
     }
 }
-

@@ -20,11 +20,11 @@ fn extract_params_from_filename(filename: &str) -> String {
         (None, Some(q)) => q.to_string(),
         (None, None) => "GGUF".to_string(),
     };
-    
+
     if is_mmproj {
         label = format!("{} (MMPROJ)", label);
     }
-    
+
     label
 }
 
@@ -253,4 +253,3 @@ mod tests {
         assert!(!re.is_match("model-q4_k_m.gguf"));
     }
 }
-

@@ -69,9 +69,11 @@ impl VisionAdapter {
 
         let model = tokio::task::spawn_blocking(move || {
             let params = LlamaModelParams::default().with_n_gpu_layers(gpu_layers);
-            
+
             // 保护模型加载
-            let _guard = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let _guard = crate::services::llama_backend::ACQUIRE_LOCK
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             LlamaModel::load_from_file(&backend, &path_buf, &params)
                 .map(|m| Arc::new(m))
                 .map_err(|e| AppError::Internal(format!("Failed to load vision model: {}", e)))
@@ -234,7 +236,7 @@ impl VisionAdapter {
                 batch
                     .add(next_token, n_past, &[0], true)
                     .map_err(|e| AppError::Internal(format!("Batch add: {}", e)))?;
-                
+
                 let decode_res = {
                     let _guard = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
                     lctx.decode(&mut batch)
@@ -281,7 +283,10 @@ impl VisionAdapter {
         let n_threads = self.n_threads;
         let backend = GLOBAL_BACKEND.clone();
 
-        println!("[Vision] Starting multi-page inference for {} page(s)", pages_images_bytes.len());
+        println!(
+            "[Vision] Starting multi-page inference for {} page(s)",
+            pages_images_bytes.len()
+        );
 
         tokio::task::spawn_blocking(move || {
             let mtmd_params = MtmdContextParams::default()

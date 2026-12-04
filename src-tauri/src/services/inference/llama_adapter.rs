@@ -132,7 +132,10 @@ impl InferenceEngine for LlamaCppAdapter {
         println!("[LlamaCpp] Loading model from: {}", path_str);
 
         if !model_path.exists() {
-            return Err(AppError::Internal(format!("Model file does not exist: {}", path_str)));
+            return Err(AppError::Internal(format!(
+                "Model file does not exist: {}",
+                path_str
+            )));
         }
 
         // Use spawn_blocking for the synchronous model load
@@ -141,7 +144,9 @@ impl InferenceEngine for LlamaCppAdapter {
                 .with_n_gpu_layers(n_gpu_layers);
 
             // 保护模型加载
-            let _guard = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let _guard = crate::services::llama_backend::ACQUIRE_LOCK
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             LlamaModel::load_from_file(&backend, &path_str, &params)
                 .map(|m| Arc::new(m))
                 .map_err(|e| AppError::Internal(format!("Failed to load model: {}", e)))
@@ -153,7 +158,9 @@ impl InferenceEngine for LlamaCppAdapter {
 
         {
             let mut active_ctx = self.active_context.lock().await;
-            let _guard = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let _guard = crate::services::llama_backend::ACQUIRE_LOCK
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             *active_ctx = None;
         }
 
@@ -436,7 +443,7 @@ impl InferenceEngine for LlamaCppAdapter {
                     ctx_size
                 );
             }
-            
+
             let total_duration = total_start.elapsed();
             println!(
                 "[PERF] End-to-End Inference Command Time: {:?}",
@@ -463,7 +470,9 @@ impl InferenceEngine for LlamaCppAdapter {
     async fn unload(&mut self) -> Result<(), AppError> {
         {
             let mut active_ctx = self.active_context.lock().await;
-            let _guard = crate::services::llama_backend::ACQUIRE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let _guard = crate::services::llama_backend::ACQUIRE_LOCK
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
             *active_ctx = None;
         }
         self.model = None;
@@ -792,7 +801,7 @@ mod tests {
         // 模拟设置 GPU layers 为 10
         let original_layers = 10;
         let target_layers = get_gpu_layers(original_layers);
-        
+
         #[cfg(not(target_os = "macos"))]
         {
             assert_eq!(target_layers, original_layers as u32);

@@ -310,7 +310,10 @@ mod tests {
         let messages = get_messages(&conn, "conv-1").unwrap();
         assert_eq!(messages.len(), 1);
         assert_eq!(messages[0].content, "Hello");
-        assert_eq!(messages[0].images, Some("[\"data:image/png;base64,...\"]".to_string()));
+        assert_eq!(
+            messages[0].images,
+            Some("[\"data:image/png;base64,...\"]".to_string())
+        );
     }
 
     #[test]

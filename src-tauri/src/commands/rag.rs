@@ -214,7 +214,9 @@ pub async fn rag_query(
             .map(|m| m.id.clone())
             .unwrap_or_else(|| Uuid::new_v4().to_string())
     } else {
-        let images_json = images.as_ref().map(|imgs| serde_json::to_string(imgs).unwrap_or_default());
+        let images_json = images
+            .as_ref()
+            .map(|imgs| serde_json::to_string(imgs).unwrap_or_default());
         let user_msg = conversations::ChatMessage {
             id: Uuid::new_v4().to_string(),
             conversation_id: conv_id.clone(),

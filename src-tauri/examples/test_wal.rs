@@ -2,7 +2,8 @@ use rusqlite::Connection;
 use rusqlite::OpenFlags;
 use std::os::unix::fs::PermissionsExt;
 fn main() {
-    let path = std::env::var("HOME").unwrap() + "/Library/Application Support/com.telepathy.app/telepathy.db";
+    let path = std::env::var("HOME").unwrap()
+        + "/Library/Application Support/com.telepathy.app/telepathy.db";
 
     println!("Path: {}", path);
     println!("Exists: {}", std::path::Path::new(&path).exists());
@@ -28,12 +29,17 @@ fn main() {
     println!("Insert: {:?}", r);
 
     // Check journal_mode after write
-    let jm: String = conn.pragma_query_value(None, "journal_mode", |r| r.get(0)).unwrap();
+    let jm: String = conn
+        .pragma_query_value(None, "journal_mode", |r| r.get(0))
+        .unwrap();
     println!("journal_mode after: {}", jm);
 
     // Check WAL file
     let wal_path = path + "-wal";
-    println!("WAL file exists: {}", std::path::Path::new(&wal_path).exists());
+    println!(
+        "WAL file exists: {}",
+        std::path::Path::new(&wal_path).exists()
+    );
     if std::path::Path::new(&wal_path).exists() {
         let m = std::fs::metadata(&wal_path).unwrap();
         println!("WAL size: {} bytes", m.len());

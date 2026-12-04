@@ -1,6 +1,6 @@
 #![allow(dead_code)]
-use crate::errors::AppError;
 use crate::db::settings_cache::SettingsCache;
+use crate::errors::AppError;
 use rusqlite::{params, Connection};
 use std::collections::HashMap;
 
@@ -73,7 +73,11 @@ pub fn get_setting(conn: &Connection, key: &str) -> Result<Option<String>, AppEr
     }
 }
 
-pub fn get_setting_cached(conn: &Connection, cache: &SettingsCache, key: &str) -> Result<Option<String>, AppError> {
+pub fn get_setting_cached(
+    conn: &Connection,
+    cache: &SettingsCache,
+    key: &str,
+) -> Result<Option<String>, AppError> {
     if let Some(value) = cache.get(key) {
         return Ok(Some(value));
     }
@@ -85,7 +89,12 @@ pub fn get_setting_cached(conn: &Connection, cache: &SettingsCache, key: &str) -
     }
 }
 
-pub fn update_setting(conn: &Connection, cache: Option<&SettingsCache>, key: &str, value: &str) -> Result<(), AppError> {
+pub fn update_setting(
+    conn: &Connection,
+    cache: Option<&SettingsCache>,
+    key: &str,
+    value: &str,
+) -> Result<(), AppError> {
     conn.execute(
         "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
         params![key, value],
@@ -105,9 +114,13 @@ pub fn get_top_k(conn: &Connection, cache: Option<&SettingsCache>) -> Result<usi
     Ok(val.parse().unwrap_or(5))
 }
 
-pub fn get_similarity_threshold(conn: &Connection, cache: Option<&SettingsCache>) -> Result<f32, AppError> {
+pub fn get_similarity_threshold(
+    conn: &Connection,
+    cache: Option<&SettingsCache>,
+) -> Result<f32, AppError> {
     let val = match cache {
-        Some(cache) => get_setting_cached(conn, cache, "similarity_threshold")?.unwrap_or_else(|| "0.3".to_string()),
+        Some(cache) => get_setting_cached(conn, cache, "similarity_threshold")?
+            .unwrap_or_else(|| "0.3".to_string()),
         None => get_setting(conn, "similarity_threshold")?.unwrap_or_else(|| "0.3".to_string()),
     };
     Ok(val.parse().unwrap_or(0.3))
@@ -159,9 +172,13 @@ mod tests {
     fn test_get_setting_cached() {
         let conn = setup_db();
         let cache = SettingsCache::new();
-        let val = get_setting_cached(&conn, &cache, "chat_model").unwrap().unwrap();
+        let val = get_setting_cached(&conn, &cache, "chat_model")
+            .unwrap()
+            .unwrap();
         assert_eq!(val, "qwen2.5");
-        let val_cached = get_setting_cached(&conn, &cache, "chat_model").unwrap().unwrap();
+        let val_cached = get_setting_cached(&conn, &cache, "chat_model")
+            .unwrap()
+            .unwrap();
         assert_eq!(val_cached, "qwen2.5");
     }
 

@@ -5,7 +5,8 @@ use tauri::{AppHandle, Manager};
 
 #[tauri::command]
 pub async fn get_settings(app_handle: AppHandle) -> Result<HashMap<String, String>, AppError> {
-    let settings_cache = app_handle.state::<std::sync::Arc<crate::db::settings_cache::SettingsCache>>();
+    let settings_cache =
+        app_handle.state::<std::sync::Arc<crate::db::settings_cache::SettingsCache>>();
     Ok(settings_cache.get_all())
 }
 
@@ -17,7 +18,8 @@ pub async fn update_setting_cmd(
 ) -> Result<(), AppError> {
     let db_state = app_handle.state::<db::DbState>();
     let conn = db::open_connection(&db_state).await?;
-    let settings_cache = app_handle.state::<std::sync::Arc<crate::db::settings_cache::SettingsCache>>();
+    let settings_cache =
+        app_handle.state::<std::sync::Arc<crate::db::settings_cache::SettingsCache>>();
     settings::init_settings_table(&conn)?;
     settings::update_setting(&conn, Some(&settings_cache), &key, &value)
 }
@@ -25,7 +27,7 @@ pub async fn update_setting_cmd(
 #[tauri::command]
 pub async fn is_gpu_supported() -> Result<bool, AppError> {
     println!("[GPU] is_gpu_supported() called");
-    
+
     #[cfg(target_os = "macos")]
     {
         let output = std::process::Command::new("sysctl")
@@ -35,7 +37,12 @@ pub async fn is_gpu_supported() -> Result<bool, AppError> {
         if let Ok(output) = output {
             let brand = String::from_utf8_lossy(&output.stdout).to_lowercase();
             println!("[GPU] CPU brand string: {}", brand);
-            if brand.contains("apple") || brand.contains("m1") || brand.contains("m2") || brand.contains("m3") || brand.contains("m4") {
+            if brand.contains("apple")
+                || brand.contains("m1")
+                || brand.contains("m2")
+                || brand.contains("m3")
+                || brand.contains("m4")
+            {
                 println!("[GPU] Apple Silicon detected, enabling GPU acceleration");
                 return Ok(true);
             } else {
@@ -43,7 +50,7 @@ pub async fn is_gpu_supported() -> Result<bool, AppError> {
                 return Ok(true);
             }
         }
-        
+
         println!("[GPU] GPU detection failed, defaulting to enabled");
         Ok(true)
     }
@@ -78,7 +85,7 @@ pub fn get_gguf_block_count(path: &str) -> Option<u32> {
             if let Some(pos) = buf.windows(11).position(|w| w == b"block_count") {
                 for i in pos + 11..pos + 48 {
                     if i + 4 <= buf.len() {
-                        let val = u32::from_le_bytes([buf[i], buf[i+1], buf[i+2], buf[i+3]]);
+                        let val = u32::from_le_bytes([buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]);
                         if val >= 12 && val <= 160 {
                             return Some(val);
                         }
@@ -103,8 +110,9 @@ pub async fn get_model_max_layers(model_path: String) -> Result<u32, AppError> {
 pub async fn get_current_model_max_layers(app_handle: tauri::AppHandle) -> Result<u32, AppError> {
     let db_state = app_handle.state::<db::DbState>();
     let conn = db::open_connection(&db_state).await?;
-    let settings_cache = app_handle.state::<std::sync::Arc<crate::db::settings_cache::SettingsCache>>();
-    
+    let settings_cache =
+        app_handle.state::<std::sync::Arc<crate::db::settings_cache::SettingsCache>>();
+
     let chat_model = settings::get_setting_cached(&conn, &settings_cache, "chat_model")?
         .unwrap_or_else(|| "qwen2.5".to_string());
 

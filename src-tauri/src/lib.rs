@@ -30,15 +30,15 @@ pub fn run() {
             let db_path = app_data_dir.join("telepathy.db");
 
             // Create database connection
-            let conn = rusqlite::Connection::open(&db_path)
-                .expect("Failed to open database at startup");
-            
+            let conn =
+                rusqlite::Connection::open(&db_path).expect("Failed to open database at startup");
+
             // Initialize all tables once
-            crate::db::init_all_tables(&conn)
-                .expect("Failed to initialize database tables");
-            
+            crate::db::init_all_tables(&conn).expect("Failed to initialize database tables");
+
             // Initialize SettingsCache
-            let settings_cache = std::sync::Arc::new(crate::db::settings_cache::SettingsCache::new());
+            let settings_cache =
+                std::sync::Arc::new(crate::db::settings_cache::SettingsCache::new());
             settings_cache.load_from_db(&conn);
             app.manage(settings_cache);
 
@@ -69,7 +69,9 @@ pub fn run() {
                 std::sync::Arc::new(tokio::sync::Mutex::new(None)),
             ));
             app.manage(crate::services::inference::VisionEngineManagerState(
-                std::sync::Arc::new(tokio::sync::Mutex::new(crate::services::inference::vision_adapter::VisionAdapter::new())),
+                std::sync::Arc::new(tokio::sync::Mutex::new(
+                    crate::services::inference::vision_adapter::VisionAdapter::new(),
+                )),
             ));
 
             #[cfg(debug_assertions)]

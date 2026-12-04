@@ -1,8 +1,8 @@
 #![allow(dead_code)]
 use crate::errors::AppError;
+use calamine::{open_workbook_auto, Data, Reader};
 use std::fs;
 use std::path::Path;
-use calamine::{Reader, Data, open_workbook_auto};
 
 fn is_likely_binary(bytes: &[u8]) -> bool {
     if bytes.len() >= 2 {
@@ -65,7 +65,8 @@ pub fn parse_docx(path: &Path) -> Result<String, AppError> {
     let mut archive = zip::ZipArchive::new(file)
         .map_err(|e| AppError::Internal(format!("Failed to open docx as zip: {}", e)))?;
 
-    let mut document_xml = archive.by_name("word/document.xml")
+    let mut document_xml = archive
+        .by_name("word/document.xml")
         .map_err(|e| AppError::Internal(format!("Failed to find word/document.xml: {}", e)))?;
 
     let mut xml_content = String::new();
@@ -189,8 +190,9 @@ pub fn parse_pptx(path: &Path) -> Result<String, AppError> {
     let mut out_text = String::new();
 
     for (idx, slide_name) in slide_names.iter().enumerate() {
-        let mut slide_xml = archive.by_name(slide_name)
-            .map_err(|e| AppError::Internal(format!("Failed to read slide XML {}: {}", slide_name, e)))?;
+        let mut slide_xml = archive.by_name(slide_name).map_err(|e| {
+            AppError::Internal(format!("Failed to read slide XML {}: {}", slide_name, e))
+        })?;
         let mut xml_content = String::new();
         std::io::Read::read_to_string(&mut slide_xml, &mut xml_content)
             .map_err(|e| AppError::Internal(format!("Failed to read slide XML: {}", e)))?;
