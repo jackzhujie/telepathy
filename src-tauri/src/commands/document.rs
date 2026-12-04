@@ -1,6 +1,7 @@
 use crate::db::documents::{self, Document};
+use crate::db::vectors;
 use crate::errors::AppError;
-use crate::services::{parser, storage};
+use crate::services::{hnsw_index::with_hnsw_manager, parser, storage};
 use std::path::Path;
 use tauri::AppHandle;
 use uuid::Uuid;
@@ -94,11 +95,34 @@ pub async fn delete_document_cmd(doc_id: String, app_handle: AppHandle) -> Resul
     let conn = rusqlite::Connection::open(&db_path)
         .map_err(|e| AppError::Internal(format!("Failed to open database: {}", e)))?;
 
-    if let Some(doc) = documents::get_document(&conn, &doc_id)? {
+    let doc = documents::get_document(&conn, &doc_id)?;
+
+    // Read the dimension before the chunks disappear: HNSW has no remove API,
+    // so the affected project index is rebuilt instead of patched.
+    let dimension = vectors::get_embedding_dimension_for_document(&conn, &doc_id)?;
+
+    vectors::delete_chunks_by_document(&conn, &doc_id)?;
+
+    if let Some(doc) = &doc {
         storage::remove_from_library(Path::new(&doc.library_path))?;
     }
 
-    documents::delete_document(&conn, &doc_id)
+    documents::delete_document(&conn, &doc_id)?;
+
+    if let (Some(doc), Some(dimension)) = (doc.as_ref(), dimension) {
+        let project_id = doc.project_id.clone();
+        let rebuild = with_hnsw_manager(|manager| {
+            manager.rebuild_index(project_id.as_deref(), &conn, dimension)
+        });
+        if let Err(e) = rebuild.and_then(|r| r) {
+            println!(
+                "[HNSW] Warning: failed to rebuild index after deleting document: {}",
+                e
+            );
+        }
+    }
+
+    Ok(())
 }
 
 #[tauri::command]

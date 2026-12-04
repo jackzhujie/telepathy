@@ -125,6 +125,56 @@ pub fn delete_chunks_by_document(conn: &Connection, doc_id: &str) -> Result<(), 
     Ok(())
 }
 
+/// Embedding dimension recorded for a document.
+///
+/// Must be read before the chunks are deleted: the HNSW index has no remove
+/// API, so callers rebuild the affected index and need the dimension.
+pub fn get_embedding_dimension_for_document(
+    conn: &Connection,
+    doc_id: &str,
+) -> Result<Option<usize>, AppError> {
+    let result = conn.query_row(
+        "SELECT e.dimension FROM chunk_embeddings e
+         JOIN chunks c ON c.id = e.chunk_id
+         WHERE c.document_id = ?1 LIMIT 1",
+        params![doc_id],
+        |row| row.get::<_, i64>(0),
+    );
+
+    match result {
+        Ok(dimension) => Ok(Some(dimension as usize)),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(AppError::Internal(format!(
+            "Failed to read embedding dimension: {}",
+            e
+        ))),
+    }
+}
+
+/// Same as [`get_embedding_dimension_for_document`], scoped to a project.
+pub fn get_embedding_dimension_for_project(
+    conn: &Connection,
+    project_id: &str,
+) -> Result<Option<usize>, AppError> {
+    let result = conn.query_row(
+        "SELECT e.dimension FROM chunk_embeddings e
+         JOIN chunks c ON c.id = e.chunk_id
+         JOIN documents d ON d.id = c.document_id
+         WHERE d.project_id = ?1 LIMIT 1",
+        params![project_id],
+        |row| row.get::<_, i64>(0),
+    );
+
+    match result {
+        Ok(dimension) => Ok(Some(dimension as usize)),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(AppError::Internal(format!(
+            "Failed to read embedding dimension: {}",
+            e
+        ))),
+    }
+}
+
 pub fn search_similar(
     conn: &Connection,
     query_embedding: &[f32],
@@ -262,7 +312,12 @@ pub fn search_similar_hnsw(
     use crate::services::hnsw_index::with_hnsw_manager;
 
     let candidates = with_hnsw_manager(|manager| {
-        manager.search(query_embedding, limit, query_embedding.len(), project_id.as_deref())
+        manager.search(
+            query_embedding,
+            limit,
+            query_embedding.len(),
+            project_id.as_deref(),
+        )
     })
     .map_err(|e| AppError::Internal(format!("HNSW manager: {}", e)))?
     .map_err(|e| AppError::Internal(format!("HNSW search failed: {}", e)))?;
