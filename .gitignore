@@ -18,6 +18,11 @@ dist-ssr
 
 # Screenshots (auto-generated)
 screenshots/
+app-screenshot-latest.png
+telepathy-app-screenshot.png
+
+# Generated type declarations (unplugin-vue-components output)
+components.d.ts
 
 # Local dev data dir (used when TELEPATHY_DATA_DIR points inside the project)
 .data/
